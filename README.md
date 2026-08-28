@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+<img src="public/assets/ready-room-app-icon.png" alt="ReadyRoom app icon" width="140" />
 
-First, run the development server:
+# ReadyRoom
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### Find your next room to compete.
+
+ReadyRoom is a mobile-first discovery platform for the Call of Duty: Mobile competitive community.
+
+Find scrims, discover tournaments, and promote clans in one structured community space.
+
+</div>
+
+## About
+
+Competitive CODM opportunities are often scattered across Facebook groups, Discord servers, group chats, and personal connections. ReadyRoom brings those opportunities together in a format that is easier to browse, search, and discover.
+
+The platform is built for players, teams, clans, and tournament organizers who want to connect beyond their existing circles.
+
+## What you can discover
+
+- **Scrims** — Browse team-posted scrim availability with individual time slots, categories, rulesets, and community details.
+- **Tournaments** — Discover tournament promotions and follow the organizer's external registration or contact link.
+- **Clans** — Explore clan identities, recruitment posts, and the teams they operate.
+- **Teams** — Find competitive teams by CODM server, region, and country.
+
+## Built around the community
+
+ReadyRoom keeps the structure useful without taking away the language and habits that make CODM communities work. Scrim listings can preserve familiar shorthand and free-form details while still being searchable.
+
+The identity hierarchy is simple:
+
+```text
+User → Clan Membership → Clan → Team
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A clan can have multiple teams across different CODM server contexts, including Global, Garena, China, Vietnam, and Korea.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Product direction
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+ReadyRoom is initially a listing and discovery platform. It does not host tournament brackets, score reporting, payments, rankings, chat, or tournament operations in the MVP.
 
-## Learn More
+The experience is designed to be responsive and comfortable on mobile, where competitive communities commonly discover and share links.
 
-To learn more about Next.js, take a look at the following resources:
+## Technology
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Next.js
+- TypeScript
+- Tailwind CSS
+- Supabase
+- Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Status
 
-## Deploy on Vercel
+ReadyRoom is an evolving product for the CODM competitive community.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Disclaimer
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+ReadyRoom is an independent community project and is not affiliated with or endorsed by Activision, Garena, Tencent, VNG, or Level Infinite.
