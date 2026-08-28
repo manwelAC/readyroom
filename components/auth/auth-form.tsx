@@ -1,77 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup";
 
+function GoogleLogo() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5">
+      <path fill="#4285F4" d="M21.6 12.23c0-.7-.06-1.37-.18-2.02H12v3.83h5.38a4.6 4.6 0 0 1-1.99 3.02v2.51h3.22c1.89-1.74 2.99-4.3 2.99-7.34Z" />
+      <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.43l-3.22-2.51c-.9.6-2.05.96-3.4.96-2.61 0-4.82-1.76-5.61-4.13H3.06v2.59A10 10 0 0 0 12 22Z" />
+      <path fill="#FBBC05" d="M6.39 13.89A6 6 0 0 1 6.08 12c0-.66.11-1.3.31-1.89V7.52H3.06A10 10 0 0 0 2 12c0 1.61.39 3.13 1.06 4.48l3.33-2.59Z" />
+      <path fill="#EA4335" d="M12 5.98c1.47 0 2.79.5 3.83 1.49l2.87-2.87C16.97 2.99 14.7 2 12 2a10 10 0 0 0-8.94 5.52l3.33 2.59C7.18 7.74 9.39 5.98 12 5.98Z" />
+    </svg>
+  );
+}
+
+function FacebookLogo() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-current">
+      <path d="M13.5 21v-8h2.75l.41-3h-3.16V8.08c0-.87.24-1.46 1.5-1.46h1.8V3.94c-.31-.04-1.37-.13-2.6-.13-2.57 0-4.33 1.57-4.33 4.46V10H7v3h2.87v8h3.63Z" />
+    </svg>
+  );
+}
+
 export function AuthForm({ mode }: { mode: Mode }) {
-  const router = useRouter();
   const supabase = createClient();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleGoogle() {
+  async function handleOAuth(provider: "google" | "facebook") {
     setLoading(true);
     setError("");
     const { error: authError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (authError) {
-      setError("We couldn't connect to Google. Please try again.");
-      setLoading(false);
-    }
-  }
-
-  async function handleFacebook() {
-    setLoading(true);
-    setError("");
-    const { error: authError } = await supabase.auth.signInWithOAuth({
-      provider: "facebook",
+      provider,
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
-        scopes: "email,public_profile",
+        ...(provider === "facebook" ? { scopes: "email,public_profile" } : {}),
       },
     });
     if (authError) {
-      setError("We couldn't connect to Facebook. Please try again.");
+      setError(`We couldn't connect to ${provider === "google" ? "Google" : "Facebook"}. Please try again.`);
       setLoading(false);
     }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLoading(true);
-    setError("");
-    setMessage("");
-
-    if (mode === "signup" && password !== confirmPassword) {
-      setError("Your passwords do not match.");
-      setLoading(false);
-      return;
-    }
-
-    const result = mode === "login"
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
-
-    if (result.error) {
-      setError(mode === "login" ? "We couldn't sign you in. Check your email and password and try again." : "We couldn't create your account. Check your details and try again.");
-    } else if (mode === "signup" && !result.data.session) {
-      setMessage(`We sent a confirmation link to ${email}. Verify your email to enter ReadyRoom.`);
-    } else {
-      router.push(mode === "login" && result.data.user?.user_metadata?.onboarding_completed ? "/discover" : "/onboarding");
-      router.refresh();
-    }
-    setLoading(false);
   }
 
   return (
@@ -81,25 +54,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <p className="mt-4 max-w-sm text-[15px] leading-7 text-slate-400">{mode === "login" ? "Your next scrim might already be waiting." : "Create your account and start discovering scrims, tournaments, and clans."}</p>
       </div>
 
-      <button onClick={handleGoogle} disabled={loading} className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-slate-700 bg-slate-100 text-sm font-semibold text-slate-900 transition hover:bg-white disabled:opacity-60">
-        <span className="grid size-5 place-items-center rounded-full bg-white text-sm font-bold text-[#4285f4]">G</span>
+      <button onClick={() => handleOAuth("google")} disabled={loading} className="relative flex h-12 w-full items-center justify-center rounded-lg border border-slate-700 bg-slate-100 text-sm font-semibold text-slate-900 transition hover:bg-white disabled:opacity-60">
+        <span className="absolute left-4 grid size-6 place-items-center rounded-full bg-white"><GoogleLogo /></span>
         Continue with Google
       </button>
-      <button onClick={handleFacebook} disabled={loading} className="mt-3 flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-slate-700 bg-[#1877f2] text-sm font-semibold text-white transition hover:bg-[#2d85f3] disabled:opacity-60">
-        <span className="grid size-5 place-items-center rounded-full bg-white text-base font-bold text-[#1877f2]">f</span>
+      <button onClick={() => handleOAuth("facebook")} disabled={loading} className="relative mt-3 flex h-12 w-full items-center justify-center rounded-lg border border-slate-700 bg-[#1877f2] text-sm font-semibold text-white transition hover:bg-[#2d85f3] disabled:opacity-60">
+        <span className="absolute left-4 grid size-6 place-items-center rounded-full bg-white text-[#1877f2]"><FacebookLogo /></span>
         Continue with Facebook
       </button>
-      <div className="my-7 flex items-center gap-3 text-xs text-slate-600"><span className="h-px flex-1 bg-slate-800" />or<span className="h-px flex-1 bg-slate-800" /></div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-300">Email</span><input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 w-full rounded-lg border border-slate-700 bg-slate-950/70 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" /></label>
-        <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-300">{mode === "login" ? "Password" : "Create Password"}</span><input required minLength={6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 w-full rounded-lg border border-slate-700 bg-slate-950/70 px-4 text-sm text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" /></label>
-        {mode === "signup" && <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-300">Confirm Password</span><input required minLength={6} type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-12 w-full rounded-lg border border-slate-700 bg-slate-950/70 px-4 text-sm text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" /></label>}
-        {mode === "login" && <div className="text-right"><Link href="/forgot-password" className="text-xs text-slate-400 transition hover:text-blue-400">Forgot password?</Link></div>}
-        {error && <p role="alert" className="border border-red-900/60 bg-red-950/30 px-3 py-3 text-sm text-red-300">{error}</p>}
-        {message && <p role="status" className="flex gap-2 border border-blue-900/60 bg-blue-950/20 px-3 py-3 text-sm leading-6 text-blue-200"><Check className="mt-0.5 size-4 shrink-0" />{message}</p>}
-        <button disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-blue-500 text-sm font-bold text-white transition hover:bg-blue-400 disabled:opacity-60">{loading ? <Loader2 className="size-4 animate-spin" /> : mode === "login" ? <>Log In <ArrowRight className="size-4" /></> : <>Create Account <ArrowRight className="size-4" /></>}</button>
-      </form>
+      {error && <p role="alert" className="mt-5 border border-red-900/60 bg-red-950/30 px-3 py-3 text-sm text-red-300">{error}</p>}
+      {loading && <Loader2 className="mx-auto mt-6 size-4 animate-spin text-slate-500" />}
       <p className="mt-8 text-center text-sm text-slate-500">{mode === "login" ? "New to ReadyRoom?" : "Already in ReadyRoom?"} <Link href={mode === "login" ? "/signup" : "/login"} className="font-semibold text-blue-400 hover:text-blue-300">{mode === "login" ? "Create account →" : "Log in →"}</Link></p>
     </div>
   );

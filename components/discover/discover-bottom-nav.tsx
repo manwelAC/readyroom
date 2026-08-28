@@ -1,0 +1,12 @@
+"use client";
+
+import { Compass, Plus, Swords, Trophy, UserRound } from "lucide-react";
+
+const items = [{ label: "Discover", icon: Compass }, { label: "Scrims", icon: Swords }, { label: "Tournaments", icon: Trophy }, { label: "Profile", icon: UserRound }];
+
+export function DiscoverBottomNav() {
+  return <><nav className="fixed inset-y-0 left-0 z-40 hidden w-52 flex-col border-r border-slate-800/80 bg-[#070b13]/90 px-6 py-8 backdrop-blur-xl lg:flex"><div className="mt-auto space-y-3">{items.map(({ label, icon: Icon }) => <NavItem key={label} label={label} icon={Icon} active={label === "Discover"} />)}<button className="mt-8 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-500 text-sm font-bold transition hover:bg-blue-400 active:translate-y-px"><Plus className="size-4" />Create post</button></div></nav><nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/80 bg-[#070b13]/90 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden"><div className="mx-auto flex max-w-xl items-end justify-between"><div className="flex flex-1 justify-between">{items.slice(0, 2).map(({ label, icon: Icon }) => <MobileNavItem key={label} label={label} icon={Icon} active={label === "Discover"} />)}</div><button aria-label="Create post" className="-mt-7 mx-3 grid size-14 shrink-0 place-items-center rounded-full border-4 border-[#070b13] bg-blue-500 text-white shadow-[0_8px_25px_rgba(59,130,246,.35)] transition hover:bg-blue-400 active:translate-y-px"><Plus className="size-6" /></button><div className="flex flex-1 justify-between">{items.slice(2).map(({ label, icon: Icon }) => <MobileNavItem key={label} label={label} icon={Icon} />)}</div></div></nav></>;
+}
+
+function NavItem({ label, icon: Icon, active = false }: { label: string; icon: typeof Compass; active?: boolean }) { return <button className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-blue-500/10 text-blue-300" : "text-slate-500 hover:bg-white/5 hover:text-slate-300"}`}><Icon className="size-5" /><span>{label}</span></button>; }
+function MobileNavItem({ label, icon: Icon, active = false }: { label: string; icon: typeof Compass; active?: boolean }) { return <button className={`flex min-w-14 flex-col items-center gap-1 px-1 py-1 text-[10px] transition ${active ? "text-white" : "text-slate-500 hover:text-slate-300"}`}><Icon className="size-5" /><span>{label}</span></button>; }

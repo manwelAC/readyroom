@@ -164,3 +164,6 @@
 @media (max-width: 1023px) { .auth-arc-one { right: -540px; top: 26%; } .auth-arc-two { right: -390px; top: 34%; } .auth-doorway { right: -80px; opacity: .7; } }
 .onboarding-lines { position: absolute; inset: 0; pointer-events: none; opacity: .25; background: linear-gradient(90deg, transparent 0 14%, rgb(148 163 184 / .08) 14.05% 14.1%, transparent 14.15% 86%, rgb(148 163 184 / .08) 86.05% 86.1%, transparent 86.15%); }
 .onboarding-watermark { position: absolute; right: -13%; bottom: -32%; width: min(72vw, 800px); aspect-ratio: 1; border: 1px solid rgb(59 130 246 / .17); transform: rotate(45deg); box-shadow: inset 0 0 90px rgb(37 99 235 / .06); pointer-events: none; }
+.onboarding-step { animation: onboarding-step-in 500ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes onboarding-step-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .onboarding-step { animation: none; } }
