@@ -1,12 +1,10 @@
-# ReadyRoom — Codex Orchestration
+# ReadyRoom Codex Orchestration
 
-ReadyRoom is a mobile-first competitive Call of Duty: Mobile community platform focused on discovery.
+ReadyRoom is a mobile-first structured listing and discovery platform for the Call of Duty: Mobile competitive community.
 
-This file is the primary orchestration entry point for any coding agent working on the project.
+## Read order
 
-## Read Order
-
-Before implementing or modifying a feature, read these files in order:
+Before implementing or modifying a feature, read:
 
 1. `docs/PRODUCT.md`
 2. `docs/ARCHITECTURE.md`
@@ -14,69 +12,50 @@ Before implementing or modifying a feature, read these files in order:
 4. `skills/security/SKILL.md`
 5. `skills/ui/SKILL.md`
 
-Do not make architecture, data-model, permission, or UI decisions that conflict with these documents.
+Do not make architecture, data-model, permission, or UI decisions that conflict with these sources.
 
-## Core Product Rule
+## Core product rule
 
-ReadyRoom is initially a **listing and discovery platform** for the CODM competitive community.
-
-The MVP supports:
-
-- Scrim discovery and scrim posting
-- Clan promotion
-- Tournament promotion
-- Clan and team identity
-- Search and filtering
-- User authentication
-- Public profiles
-
-ReadyRoom does **not** host tournaments in the MVP.
-
-Do not add tournament brackets, score reporting, prize handling, payments, referee systems, rankings, ELO, chat, native mobile apps, or other major systems unless they are explicitly approved.
-
-## Domain Hierarchy
-
-The core identity hierarchy is:
+ReadyRoom lets authenticated users publish and discover three categories of promotional posts:
 
 ```text
 User
-  ↓
-Clan Membership
-  ↓
-Clan
-  ↓
-Team
+└── Post
+    ├── Scrim Listing
+    ├── Clan Promotion
+    └── Tournament Promotion
 ```
 
-Important:
+The MVP supports unified and category-specific discovery, structured posting, search/filtering, public user profiles, authored posts, and saved posts.
 
-- A Clan can have many Teams.
-- A Clan can operate across multiple CODM servers.
-- A Team belongs to one CODM server context.
-- Scrim Posts are created for a Team, not directly for a Clan.
-- Clan Promotions belong to a Clan.
-- Tournament Promotions are independent promotional listings and are not necessarily owned by a Clan.
+## Organization boundary
 
-## Scrim Model
+ReadyRoom does not manage Clans, Teams, memberships, roles, rosters, or tournament organizations in the MVP.
 
-A Scrim Post contains one or more Scrim Slots.
+Team names, Clan names, and organizer names are author-provided listing content. They are not managed entities and do not prove official representation.
+
+Do not add organization dashboards, membership invitations, role permissions, Team administration, or verification unless explicitly approved.
+
+## Scrim invariant
+
+A Scrim listing contains one or more team snapshots. Each team contains one or more independently configured Scrim Slots.
 
 ```text
-Scrim Post
-└── Scrim Slots
-    ├── scheduled_at
-    ├── category
-    ├── ruleset
-    └── details
+Scrim Listing
+└── Scrim Teams
+    ├── team identity and contact snapshot
+    └── Scrim Slots
+        ├── scheduled_at
+        ├── category
+        ├── ruleset
+        └── details
 ```
 
-Each slot owns its own time, category, ruleset, and details.
+Never move slot-owned fields to the listing level unless the product specification is intentionally revised.
 
-Never move these fields to the post level unless the product specification is intentionally revised.
+## CODM server model
 
-## CODM Server Model
-
-Initial supported server/version values:
+Initial values:
 
 - Global
 - Garena
@@ -84,77 +63,65 @@ Initial supported server/version values:
 - Vietnam
 - Korea
 
-Server is not the same as country or region.
+Server is separate from country or region.
 
-A Team may additionally carry region/country information for discovery and filtering.
+## MVP exclusions
 
-## Change Discipline
+Do not add tournament hosting, brackets, scores, prize handling, payments, referees, rankings, ELO, chat, native mobile apps, organization management, or other major systems unless explicitly approved.
 
-When a requested feature changes the domain model:
+## Change discipline
+
+When a feature changes the domain model:
 
 1. Update `skills/data-model/SKILL.md`.
-2. Update affected architecture notes.
-3. Then implement migrations/types/code.
+2. Update affected product, architecture, security, and UI notes.
+3. Then implement migrations, types, validation, and code.
 
-Never silently change the schema in code without updating the source-of-truth documentation.
+Never silently change the schema in code.
 
-## Coding Direction
+## Coding direction
 
 Preferred stack:
 
 - Next.js
 - TypeScript
 - Tailwind CSS
-- Supabase
-  - PostgreSQL
-  - Auth
-  - Storage
-  - Realtime only when justified
+- Supabase PostgreSQL, Auth, and Storage
 - Vercel
 
-Use Next.js Route Handlers and/or Server Actions for controlled mutations and business logic.
+Use Route Handlers and/or Server Actions for controlled mutations. Resolve author identity from the authenticated session, validate payloads at runtime, and enforce ownership through the application layer, RLS, and database constraints.
 
-Supabase is the managed backend infrastructure, but application authorization must still be designed intentionally.
+## Security rules
 
-## Security Rules
-
-- Row Level Security must be enabled for exposed Supabase tables.
-- Never expose Supabase privileged/service-role credentials to the browser.
-- Never trust client-provided ownership, role, clan, or team identifiers without server-side authorization.
+- Enable RLS on exposed tables.
+- Never expose privileged Supabase credentials to the browser.
+- Never trust client-provided author IDs, ownership, or publication state.
+- Only the author may manage their post and child records.
 - Validate all mutation payloads.
-- Prefer explicit allowed operations over generic database access.
 - Do not concatenate raw SQL from user input.
+- Do not imply official Clan, Team, or organizer representation.
 
 See `skills/security/SKILL.md`.
 
-## UI Direction
+## UI direction
 
-ReadyRoom should feel like a deliberate competitive-community product, not a generic admin dashboard or AI-generated gaming template.
+ReadyRoom should feel like a deliberate competitive-community listing product, not a generic dashboard or AI-generated gaming template.
 
-The interface must:
-
-- be mobile-first
-- use the ReadyRoom blue visual identity
-- have clear hierarchy
-- feel social/discovery-oriented
-- avoid excessive cards
-- avoid excessive glow
-- avoid generic glassmorphism
-- avoid filling every empty area with decoration
-- use the ReadyRoom radar/room/community motif intentionally
+The interface must be mobile-first, social/discovery-oriented, readable, and aligned with the ReadyRoom blue identity. Avoid excessive cards, glow, glassmorphism, repeated labels, and decoration used merely to fill space.
 
 See `skills/ui/SKILL.md`.
 
-## Implementation Rule
+## Implementation rule
 
-Before writing code for a new feature, identify:
+Before writing a feature, identify:
 
 - actor
-- owning entity
+- post category
+- author ownership
 - allowed action
 - required data
-- authorization rule
+- validation and authorization rule
 - UI entry point
-- empty/loading/error states
+- empty, loading, success, and error states
 
-If any of those are unclear, do not invent product behavior. Keep the implementation minimal and aligned with the MVP.
+If these are unclear, keep behavior minimal and aligned with the listing-platform MVP.
