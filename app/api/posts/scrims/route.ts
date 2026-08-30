@@ -9,16 +9,21 @@ type RawTeam = { saved_team_id?: unknown; name?: unknown; clan_name?: unknown; s
 type ReadSlot = { id: string; scheduled_at: string; category: string; ruleset: string; details: string; status: string };
 type ReadTeam = { id: string; name: string; clan_name: string | null; server: string; country_code: string | null; region: string | null; contact_url: string | null; position: number; scrim_slots: ReadSlot[] };
 type ReadListing = { scrim_teams: ReadTeam[] };
-type ReadPost = { id: string; caption: string | null; scrim_listings: ReadListing | ReadListing[] };
+type ReadPost = { id: string; author_id: string; caption: string | null; scrim_listings: ReadListing | ReadListing[] };
 
 export async function GET() {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("posts").select("id, caption, scrim_listings!inner(scrim_teams(id, name, clan_name, server, country_code, region, contact_url, position, scrim_slots(id, scheduled_at, category, ruleset, details, status)))").eq("type", "scrim").eq("status", "published").order("created_at", { ascending: false }).limit(20);
+  const { data, error } = await supabase.from("posts").select("id, author_id, caption, scrim_listings!inner(scrim_teams(id, name, clan_name, server, country_code, region, contact_url, position, scrim_slots(id, scheduled_at, category, ruleset, details, status)))").eq("type", "scrim").eq("status", "published").order("created_at", { ascending: false }).limit(20);
   if (error) return NextResponse.json({ error: "We couldn't load Scrim listings. Please try again." }, { status: 500 });
-  const posts = ((data ?? []) as unknown as ReadPost[]).flatMap(post => {
+  const rawPosts = (data ?? []) as unknown as ReadPost[];
+  const authorIds = [...new Set(rawPosts.map(post => post.author_id))];
+  const { data: profiles } = authorIds.length ? await supabase.from("profiles").select("id, username, avatar_url").in("id", authorIds) : { data: [] };
+  const authors = new Map((profiles ?? []).map(profile => [profile.id, profile]));
+  const posts = rawPosts.flatMap(post => {
     const listing = Array.isArray(post.scrim_listings) ? post.scrim_listings[0] : post.scrim_listings;
     if (!listing) return [];
-    return [{ id: post.id, caption: post.caption, teams: [...(listing.scrim_teams ?? [])].sort((a, b) => a.position - b.position).map(team => ({ id: team.id, name: team.name, clan: team.clan_name, server: team.server, location: team.region || team.country_code, contactUrl: team.contact_url, slots: [...(team.scrim_slots ?? [])].sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()).map(slot => ({ id: slot.id, scheduledAt: slot.scheduled_at, category: slot.category, ruleset: slot.ruleset, details: slot.details, status: slot.status })) })) }];
+    const author = authors.get(post.author_id);
+    return [{ id: post.id, caption: post.caption, author: { id: post.author_id, username: author?.username ?? "player", avatarUrl: author?.avatar_url ?? null }, teams: [...(listing.scrim_teams ?? [])].sort((a, b) => a.position - b.position).map(team => ({ id: team.id, name: team.name, clan: team.clan_name, server: team.server, location: team.region || team.country_code, contactUrl: team.contact_url, slots: [...(team.scrim_slots ?? [])].sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()).map(slot => ({ id: slot.id, scheduledAt: slot.scheduled_at, category: slot.category, ruleset: slot.ruleset, details: slot.details, status: slot.status })) })) }];
   });
   return NextResponse.json({ posts });
 }

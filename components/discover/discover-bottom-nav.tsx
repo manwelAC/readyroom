@@ -1,22 +1,24 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Compass, LogOut, Plus, UserRound, UsersRound } from "lucide-react";
+import { Compass, LogOut, Plus, UsersRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { RouteLoading } from "@/components/ui/route-loading";
 
 const items = [
   { label: "Discover", icon: Compass, href: "/discover" },
   { label: "My teams", mobileLabel: "Teams", icon: UsersRound, href: "/teams" },
-  { label: "Profile", icon: UserRound, href: "/profile" },
 ];
 
-export function DiscoverBottomNav() {
+export function DiscoverBottomNav({ hideMobile = false }: { hideMobile?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [navigating, setNavigating] = useState(false);
+  const [profile, setProfile] = useState<{ username: string; avatar_url: string | null } | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  useEffect(() => { let active = true; fetch("/api/profile", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then(result => { if (active && result?.profile) setProfile(result.profile); }).finally(() => { if (active) setProfileLoaded(true); }); return () => { active = false; }; }, []);
   async function navigate(href: string) {
     if (href === pathname || navigating) return;
     setNavigating(true);
@@ -31,8 +33,9 @@ export function DiscoverBottomNav() {
   }
   return <>
     {navigating && <RouteLoading />}
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-slate-800/70 bg-[#090d15] lg:flex">
-      <div className="flex h-full w-full flex-col px-6 py-7">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 overflow-hidden border-r border-slate-800/70 bg-[#050b13] lg:flex">
+      <div aria-hidden="true" className="pointer-events-none absolute -inset-x-8 bottom-16 h-[62%]" style={{ WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 70%, transparent 100%)", maskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 70%, transparent 100%)" }}><Image src="/assets/profile-icons/readyroom-operator-30.png" alt="" fill sizes="300px" className="scale-110 object-cover object-[55%_center] opacity-30 grayscale" /><div className="absolute inset-0 bg-gradient-to-r from-[#050b13]/80 via-transparent to-[#050b13]/80" /><div className="absolute inset-0 bg-blue-950/20" /></div>
+      <div className="relative z-10 flex h-full w-full flex-col px-6 py-7">
         <button onClick={() => navigate("/discover")} className="flex items-center gap-3 text-left">
           <span className="grid size-10 place-items-center overflow-hidden rounded-full border border-blue-400/30 bg-blue-500/10"><Image src="/assets/ready-room.logo.png" alt="ReadyRoom" width={36} height={36} className="size-9 object-contain" priority /></span>
           <span><span className="block font-interface text-sm font-semibold tracking-[.13em] text-slate-100">READYROOM</span><span className="mt-0.5 block font-mono text-[8px] uppercase tracking-[.16em] text-slate-600">Competitive listings</span></span>
@@ -40,17 +43,16 @@ export function DiscoverBottomNav() {
 
         <nav aria-label="Primary navigation" className="mt-14">
           <ol className="space-y-1">{items.map((item, index) => <li key={item.label}><DesktopNavItem index={index + 1} label={item.label} active={isActive(pathname, item.label, item.href)} onClick={() => navigate(item.href)} /></li>)}</ol>
-          <div className="mt-5 border-t border-slate-800/70 pt-5"><DesktopNavItem index={4} label="Create listing" active={pathname.startsWith("/create")} accent onClick={() => navigate("/create")} /></div>
+          <div className="mt-5 border-t border-slate-800/70 pt-5"><DesktopNavItem index={3} label="Create listing" active={pathname.startsWith("/create")} accent onClick={() => navigate("/create")} /></div>
         </nav>
 
-        <div className="mt-auto border-t border-slate-800/70 pt-5">
-          <div className="flex items-center gap-2 px-1 font-mono text-[8px] uppercase tracking-[.14em] text-slate-600"><span className="size-1.5 rounded-full bg-emerald-400" />ReadyRoom online</div>
-          <button onClick={logout} className="mt-4 flex w-full items-center gap-3 px-1 py-2 text-xs text-slate-500 transition hover:text-slate-200"><LogOut className="size-3.5" />Sign out</button>
+        <div className="mt-auto rounded-md border border-slate-800/80 bg-[#07101a]/90 p-3 shadow-[0_16px_40px_rgba(0,0,0,.35)] backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-3"><span className="relative size-10 shrink-0 overflow-hidden rounded-full border border-blue-500/30 bg-slate-900">{profile?.avatar_url ? <Image src={profile.avatar_url} alt="" fill sizes="40px" className="object-contain" priority /> : <span className="grid size-full place-items-center font-interface text-sm font-bold text-blue-300">{profile?.username?.slice(0, 1).toUpperCase() || "R"}</span>}</span><div className="min-w-0 flex-1"><p className="truncate font-interface text-sm font-semibold text-slate-100">{profile?.username || "ReadyRoom player"}</p><p className="mt-0.5 truncate font-mono text-[8px] text-slate-500">{profile?.username ? `@${profile.username}` : profileLoaded ? "Profile unavailable" : "Loading profile..."}</p></div><button onClick={logout} aria-label="Sign out" title="Sign out" className="grid size-8 shrink-0 place-items-center text-slate-500 transition hover:text-white"><LogOut className="size-3.5" /></button></div>
         </div>
       </div>
     </aside>
 
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/80 bg-[#070b13]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden"><div className="mx-auto grid h-14 max-w-xl grid-cols-4 items-center"><MobileNavItem {...items[0]} active={pathname === items[0].href} onClick={() => navigate(items[0].href)} /><MobileCreateItem active={pathname.startsWith("/create")} onClick={() => navigate("/create")} />{items.slice(1).map(item => <MobileNavItem key={item.label} {...item} active={pathname === item.href} onClick={() => navigate(item.href)} />)}</div></nav>
+    {!hideMobile && <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/80 bg-[#070b13]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden"><div className="mx-auto grid h-14 max-w-xl grid-cols-3 items-center"><MobileNavItem {...items[0]} active={pathname === items[0].href} onClick={() => navigate(items[0].href)} /><MobileCreateItem active={pathname.startsWith("/create")} onClick={() => navigate("/create")} />{items.slice(1).map(item => <MobileNavItem key={item.label} {...item} active={pathname === item.href} onClick={() => navigate(item.href)} />)}</div></nav>}
   </>;
 }
 
@@ -64,5 +66,5 @@ function DesktopNavItem({ index, label, active, accent = false, onClick }: { ind
 
 function MobileNavItem({ label, mobileLabel, icon: Icon, active, onClick }: { label: string; mobileLabel?: string; icon: typeof Compass; href: string; active: boolean; onClick: () => void }) { return <button onClick={onClick} className={`flex min-w-14 flex-col items-center gap-1 px-1 py-1 text-[10px] ${active ? "text-white" : "text-slate-500"}`}><Icon className="size-5" /><span>{mobileLabel ?? label}</span></button>; }
 function MobileCreateItem({ active, onClick }: { active: boolean; onClick: () => void }) { return <button onClick={onClick} aria-label="Create listing" className={`flex min-w-14 flex-col items-center gap-1 px-1 py-1 text-[10px] ${active ? "text-white" : "text-blue-300"}`}><span className={`grid size-6 place-items-center rounded-full border ${active ? "border-blue-300 bg-blue-500" : "border-blue-500/50 bg-blue-500/10"}`}><Plus className="size-4" /></span><span>Create</span></button>; }
-function isActive(pathname: string, label: string, href: string) { if (label === "Discover") return pathname === "/discover"; if (label === "My teams") return pathname.startsWith("/teams"); if (label === "Profile") return pathname.startsWith("/profile"); return pathname === href && false; }
+function isActive(pathname: string, label: string, href: string) { if (label === "Discover") return pathname === "/discover"; if (label === "My teams") return pathname.startsWith("/teams"); return pathname === href && false; }
 function minimumLoadingTime() { return new Promise(resolve => window.setTimeout(resolve, 3000)); }

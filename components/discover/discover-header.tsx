@@ -1,45 +1,29 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Image from "next/image";
-import { Bell, ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { motion } from "framer-motion";
 
-const contentTypes = ["For you", "Scrims", "Tournaments", "Clans"];
-const quickFilters = ["All servers", "Any region", "Any time"];
+const tabs = ["All", "Scrims"];
+const servers = ["all", "global", "garena", "china", "vietnam", "korea"];
 
-export function DiscoverHeader({ activeFilter, onFilterChange }: { activeFilter: string; onFilterChange: (filter: string) => void }) {
-  return (
-    <header className="fixed inset-x-0 top-0 z-30 border-b border-slate-800/80 bg-[#070b13]/95 px-5 pt-4 backdrop-blur-xl sm:px-8 lg:pl-60 lg:pt-6">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex items-center justify-between gap-6">
-          <div className="flex items-center gap-3 text-xs font-bold tracking-[.2em] lg:hidden">
-            <span className="grid size-9 place-items-center rounded-full border border-blue-500/30 bg-blue-500/10"><Image src="/assets/ready-room.logo.png" alt="ReadyRoom" width={32} height={32} className="size-8 object-contain" priority /></span>
-            READYROOM
-          </div>
-          <div className="hidden min-w-52 lg:block">
-            <h1 className="font-interface text-2xl font-semibold tracking-[-.035em] text-white">Discover</h1>
-          </div>
-          <label className="hidden h-11 max-w-xl flex-1 items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-slate-500 transition focus-within:border-blue-500/60 focus-within:text-slate-300 lg:flex">
-            <Search className="size-4 shrink-0" />
-            <input aria-label="Search listings" placeholder="Search teams, clans, tournaments..." className="w-full bg-transparent text-sm text-slate-200 outline-none placeholder:text-slate-600" />
-            <span className="font-mono text-[9px] tracking-wider text-slate-700">⌘ K</span>
-          </label>
-          <div className="ml-auto flex items-center gap-1">
-            <button aria-label="Search" className="grid size-10 place-items-center rounded-full text-slate-400 transition hover:bg-white/[.05] hover:text-white lg:hidden"><Search className="size-5" /></button>
-            <button aria-label="Notifications" className="relative grid size-10 place-items-center rounded-full text-slate-400 transition hover:bg-white/[.05] hover:text-white"><Bell className="size-[18px]" /><span className="absolute right-2.5 top-2.5 size-1.5 rounded-full bg-blue-400" /></button>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-end justify-between gap-6">
-          <nav className="flex min-w-0 items-center gap-5 overflow-x-auto scrollbar-none">
-            {contentTypes.map((filter) => <button key={filter} onClick={() => onFilterChange(filter)} className={`relative shrink-0 pb-3 text-sm transition-colors ${activeFilter === filter ? "font-semibold text-white" : "text-slate-500 hover:text-slate-300"}`}>{filter}{activeFilter === filter && <motion.span layoutId="active-filter" className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-400" />}</button>)}
-          </nav>
-          <div className="hidden items-center gap-2 pb-2 lg:flex">
-            {quickFilters.map((filter) => <button key={filter} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-3 text-xs text-slate-400 transition hover:border-slate-700 hover:text-slate-200">{filter}<ChevronDown className="size-3" /></button>)}
-            <button aria-label="More filters" className="grid size-8 place-items-center rounded-lg border border-slate-800 text-slate-400 transition hover:border-slate-700 hover:text-white"><SlidersHorizontal className="size-3.5" /></button>
-          </div>
-        </div>
+export function DiscoverHeader({ activeTab, onTabChange, query, onQueryChange, server, onServerChange }: { activeTab: string; onTabChange: (tab: string) => void; query: string; onQueryChange: (query: string) => void; server: string; onServerChange: (server: string) => void }) {
+  return <header className="border-b border-slate-800/70 bg-[#050b13]/95 px-5 pt-5 backdrop-blur-xl sm:px-7 lg:px-8 lg:pt-7">
+    <div className="mx-auto max-w-6xl">
+      <div className="flex items-start justify-between gap-5">
+        <div><div className="flex items-center gap-2 lg:hidden"><Image src="/assets/ready-room.logo.png" alt="ReadyRoom" width={28} height={28} className="size-7 object-contain" /><span className="font-interface text-[11px] font-bold tracking-[.12em]">READYROOM</span></div><h1 className="mt-4 font-interface text-3xl font-semibold tracking-[-.045em] text-slate-50 lg:mt-0 lg:text-4xl">Discover</h1><p className="mt-1.5 text-xs text-slate-500">Find active Scrim opportunities from the CODM community.</p></div>
+        <Link href="/create" className="inline-flex h-10 shrink-0 items-center gap-2 rounded bg-blue-600 px-4 text-xs font-bold text-white transition hover:bg-blue-500"><Plus className="size-4" /><span className="hidden sm:inline">Create</span></Link>
       </div>
-    </header>
-  );
+      <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <nav className="flex gap-6">{tabs.map(tab => <button key={tab} onClick={() => onTabChange(tab)} className={`relative pb-3 text-xs transition ${activeTab === tab ? "font-semibold text-blue-400" : "text-slate-500 hover:text-slate-300"}`}>{tab}{activeTab === tab && <motion.span layoutId="discover-tab" className="absolute inset-x-0 bottom-0 h-px bg-blue-500" />}</button>)}</nav>
+        <label className="flex h-9 flex-1 items-center gap-2 rounded border border-slate-800 bg-[#07101a] px-3 text-slate-600 lg:max-w-sm"><Search className="size-3.5" /><input value={query} onChange={event => onQueryChange(event.target.value)} aria-label="Search Scrim listings" placeholder="Search teams, clans, or notes..." className="min-w-0 flex-1 bg-transparent text-xs text-slate-200 outline-none placeholder:text-slate-700" /></label>
+      </div>
+      <div className="flex items-center gap-2 border-t border-slate-800/60 py-3">
+        <span className="inline-flex h-8 items-center rounded border border-slate-800 bg-[#07101a] px-3 font-mono text-[9px] uppercase tracking-[.12em] text-slate-500">Latest</span>
+        <label className="relative inline-flex h-8 items-center gap-2 rounded border border-slate-800 bg-[#07101a] px-3 text-xs text-slate-400"><select aria-label="Filter by server" value={server} onChange={event => onServerChange(event.target.value)} className="appearance-none bg-transparent pr-5 outline-none">{servers.map(value => <option key={value} value={value}>{value === "all" ? "All servers" : value[0].toUpperCase() + value.slice(1)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-2 size-3" /></label>
+        <span className="ml-auto inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[.12em] text-slate-600"><SlidersHorizontal className="size-3" />Live filters</span>
+      </div>
+    </div>
+  </header>;
 }

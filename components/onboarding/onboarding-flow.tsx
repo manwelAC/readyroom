@@ -3,175 +3,100 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FormEvent, ReactNode, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, MousePointer2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ShieldCheck, Swords, Trophy, UsersRound } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 
-const tourSteps = [
-  { label: "Scrims", title: "Find the right scrim, faster.", copy: "Browse available scrim slots by time, category, ruleset, server, and region." },
-  { label: "Tournaments", title: "See what the community is competing in.", copy: "Discover tournament promotions from organizers across the CODM community." },
-  { label: "Clans", title: "Find your place in the community.", copy: "Discover clans, their teams, server presence, and recruitment opportunities." },
-];
-
-const stepLabels = ["Username", "About you", "Scrims", "Tournaments", "Clans"];
+const TOTAL_STEPS = 4;
+const operators = Array.from({ length: 30 }, (_, i) => `/assets/profile-icons/readyroom-operator-${String(i + 1).padStart(2, "0")}.png`);
 
 export function OnboardingFlow() {
   const router = useRouter();
-  const reduceMotion = useReducedMotion();
-  const [profileStep, setProfileStep] = useState(0);
-  const [tourStep, setTourStep] = useState<number | null>(null);
+  const reduced = useReducedMotion();
+  const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState(operators[0]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const activeStep = tourStep === null ? profileStep : tourStep + 2;
-
-  async function saveProfile(nextBio: string) {
-    const response = await fetch("/api/profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, bio: nextBio }),
-    });
+  function go(next: number) { setDirection(next > step ? 1 : -1); setError(""); setStep(next); }
+  async function save(nextBio = bio) {
+    const response = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, bio: nextBio, avatar_url: avatarUrl }) });
     if (response.ok) return true;
     const result = await response.json().catch(() => null);
     setError(result?.error ?? "We couldn't save your profile. Please try again.");
     return false;
   }
-
-  async function continueProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLoading(true);
-    setError("");
-
-    const saved = await saveProfile(profileStep === 0 ? "" : bio);
-    setLoading(false);
-    if (!saved) return;
-
-    setDirection(1);
-    if (profileStep === 0) setProfileStep(1);
-    else setTourStep(0);
-  }
-
-  async function skipBio() {
-    setLoading(true);
-    setError("");
-    const saved = await saveProfile("");
-    setLoading(false);
-    if (!saved) return;
-    setDirection(1);
-    setTourStep(0);
-  }
-
+  async function submitIdentity(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setLoading(true); setError(""); const ok = await save(""); setLoading(false); if (ok) go(2); }
+  async function submitBio(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setLoading(true); setError(""); const ok = await save(); setLoading(false); if (ok) go(3); }
   async function finish() {
-    setLoading(true);
+    setLoading(true); setError("");
     const { error: updateError } = await createClient().auth.updateUser({ data: { onboarding_completed: true } });
-    if (updateError) {
-      setError("We couldn't finish onboarding. Please try again.");
-      setLoading(false);
-      return;
-    }
-    router.push("/discover");
-    router.refresh();
+    if (updateError) { setError("We couldn't finish onboarding. Please try again."); setLoading(false); return; }
+    router.push("/discover"); router.refresh();
   }
 
-  function nextTour() {
-    if (tourStep === null) return;
-    if (tourStep === tourSteps.length - 1) void finish();
-    else {
-      setDirection(1);
-      setTourStep(tourStep + 1);
-    }
-  }
-
-  const slide = {
-    initial: { opacity: 0, y: reduceMotion ? 0 : direction > 0 ? 18 : -18 },
-    animate: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: reduceMotion ? 0 : direction > 0 ? -12 : 12 },
+  const variants = {
+    enter: { opacity: 0, x: reduced ? 0 : direction > 0 ? 56 : -56, scale: reduced ? 1 : .985 },
+    center: { opacity: 1, x: 0, scale: 1 },
+    exit: { opacity: 0, x: reduced ? 0 : direction > 0 ? -56 : 56, scale: reduced ? 1 : .985 },
   };
-  const transition = { duration: reduceMotion ? 0 : 0.32, ease: "easeOut" as const };
 
-  return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#070b13] text-white">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[15%] hidden w-px bg-slate-800/50 lg:block" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-44 bottom-[-360px] size-[620px] rounded-full border border-blue-500/10 sm:-right-24" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-20 bottom-[-255px] size-[420px] rounded-full border border-blue-500/10" />
-
-      <header className="relative z-10 flex items-center justify-between px-5 py-5 sm:px-10 sm:py-7 lg:px-14">
-        <div className="flex items-center gap-3 text-xs font-bold tracking-[0.22em] sm:text-sm">
-          <Image src="/assets/ready-room.logo.png" alt="ReadyRoom" width={40} height={40} className="size-8 object-contain sm:size-9" priority />
-          READYROOM
-        </div>
-        <span className="font-mono text-[11px] text-slate-500">{String(activeStep + 1).padStart(2, "0")} / 05</span>
+  return <main className="relative min-h-dvh overflow-x-hidden bg-[#030810] text-white">
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_48%,rgba(20,74,160,.18),transparent_30%),linear-gradient(115deg,transparent_0_69%,rgba(37,99,235,.07)_69%_76%,transparent_76%)]" />
+    <div className="pointer-events-none absolute inset-0 opacity-[.045] [background-image:linear-gradient(rgba(255,255,255,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.6)_1px,transparent_1px)] [background-size:72px_72px]" />
+    <div className="relative mx-auto flex min-h-dvh max-w-[1440px] flex-col px-5 py-5 sm:px-8 sm:py-7 lg:px-12">
+      <header className="flex items-center justify-center pb-3 lg:justify-between lg:border-b lg:border-slate-800/60 lg:pb-4">
+        <div className="hidden items-center gap-2.5 font-interface text-[11px] font-bold tracking-[.12em] lg:flex"><Image src="/assets/ready-room.logo.png" alt="" width={34} height={34} className="size-8 object-contain" priority />READYROOM</div>
+        <Progress step={step} />
       </header>
-
-      <div className="relative z-10 px-5 sm:px-10 lg:hidden">
-        <div className="flex gap-1.5">{stepLabels.map((label, index) => <div key={label} className="h-0.5 flex-1 overflow-hidden bg-slate-800"><motion.div initial={false} animate={{ scaleX: index <= activeStep ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : .35 }} className="h-full origin-left bg-blue-500" /></div>)}</div>
+      <div className="relative flex flex-1 items-center py-4 lg:py-9">
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <motion.section key={step} custom={direction} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: reduced ? 0 : .48, ease: [0.22, 1, 0.36, 1] }} className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,540px)_minmax(420px,1fr)] lg:gap-12">
+            <div className="relative z-10 max-w-xl">
+              {step === 0 && <Welcome onNext={() => go(1)} />}
+              {step === 1 && <Identity username={username} setUsername={setUsername} avatarUrl={avatarUrl} setAvatarUrl={setAvatarUrl} loading={loading} error={error} onSubmit={submitIdentity} onBack={() => go(0)} />}
+              {step === 2 && <ProfileBio bio={bio} setBio={setBio} loading={loading} error={error} onSubmit={submitBio} onBack={() => go(1)} />}
+              {step === 3 && <Ready username={username} bio={bio} avatarUrl={avatarUrl} loading={loading} error={error} onBack={() => go(2)} onFinish={finish} />}
+            </div>
+            <OperatorStage step={step} avatarUrl={avatarUrl} />
+          </motion.section>
+        </AnimatePresence>
       </div>
-
-      <main className="relative z-10 mx-auto grid min-h-[calc(100dvh-100px)] max-w-6xl px-5 pb-12 sm:px-10 lg:grid-cols-[220px_minmax(0,640px)] lg:items-center lg:gap-20 lg:px-14 lg:pb-20">
-        <nav aria-label="Onboarding progress" className="hidden lg:block">
-          <p className="mb-8 text-[10px] font-semibold tracking-[0.2em] text-slate-600">GETTING STARTED</p>
-          <ol className="space-y-5">{stepLabels.map((label, index) => <li key={label} className={`flex items-center gap-3 text-sm transition-colors ${index === activeStep ? "text-white" : index < activeStep ? "text-slate-500" : "text-slate-700"}`}><span className={`grid size-6 place-items-center rounded-full border text-[10px] ${index < activeStep ? "border-blue-500 bg-blue-500 text-white" : index === activeStep ? "border-blue-400 text-blue-300" : "border-slate-800"}`}>{index < activeStep ? <Check className="size-3" /> : String(index + 1).padStart(2, "0")}</span>{label}</li>)}</ol>
-        </nav>
-
-        <div className="flex min-h-[calc(100dvh-145px)] items-center py-10 lg:min-h-0 lg:py-0">
-          <AnimatePresence mode="wait" initial={false}>
-            {tourStep === null ? (
-              <motion.section key={`profile-${profileStep}`} {...slide} transition={transition} className="w-full max-w-xl">
-                <p className="mb-5 font-mono text-xs tracking-[0.18em] text-blue-400">{profileStep === 0 ? "YOUR IDENTITY" : "OPTIONAL"}</p>
-                <h1 className="font-heading text-[clamp(2.7rem,9vw,4.75rem)] font-semibold leading-[.98] tracking-[-0.055em]">{profileStep === 0 ? "Choose your Username." : "Tell us a little about you."}</h1>
-                <p className="mt-5 max-w-lg text-base leading-7 text-slate-400 sm:mt-6 sm:text-lg">{profileStep === 0 ? "This is your public identity in ReadyRoom. Teams, clans, and organizers will see it." : "Your CODM role, server, or what you’re looking for is enough. You can also leave this blank."}</p>
-
-                <form onSubmit={continueProfile} className="mt-9 sm:mt-11">
-                  {profileStep === 0 ? <div><div className="flex h-16 items-center border-b border-slate-600 transition-colors focus-within:border-blue-400"><span className="mr-2 text-xl text-blue-400">@</span><input autoFocus required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" value={username} onChange={(event) => { setUsername(event.target.value); setError(""); }} placeholder="your_username" className="h-full min-w-0 flex-1 bg-transparent text-xl text-white outline-none placeholder:text-slate-700 sm:text-2xl" /></div><div className="mt-3 flex justify-between text-xs text-slate-600"><span>Letters, numbers, and underscores</span><span className="font-mono">{username.length}/24</span></div></div> : <div><textarea autoFocus maxLength={160} value={bio} onChange={(event) => setBio(event.target.value)} placeholder="Garena flex player looking for a competitive team…" rows={4} className="w-full resize-none border-b border-slate-600 bg-transparent py-3 text-lg leading-8 text-white outline-none transition-colors placeholder:text-slate-700 focus:border-blue-400" /><div className="mt-3 flex justify-between text-xs text-slate-600"><span>You can edit this later</span><span className="font-mono">{bio.length}/160</span></div></div>}
-
-                  <AnimatePresence>{error && <motion.p initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="alert" className="mt-5 text-sm text-red-300">{error}</motion.p>}</AnimatePresence>
-
-                  <div className="mt-8 flex flex-wrap items-center gap-4">
-                    {profileStep > 0 && <button type="button" onClick={() => { setDirection(-1); setError(""); setProfileStep(0); }} disabled={loading} className="inline-flex h-12 items-center gap-2 text-sm text-slate-400 transition hover:text-white"><ArrowLeft className="size-4" />Back</button>}
-                    <button disabled={loading} className="group inline-flex h-12 min-w-32 items-center justify-center gap-2 rounded-lg bg-blue-500 px-6 text-sm font-bold transition-[background-color,transform] duration-100 hover:bg-blue-400 active:translate-y-px active:scale-[0.99] active:bg-blue-600 disabled:opacity-60 disabled:active:translate-y-0 disabled:active:scale-100">{loading ? "Checking…" : profileStep === 0 ? "Continue" : "Save and continue"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></button>
-                    {profileStep === 1 && <button type="button" onClick={skipBio} disabled={loading} className="h-12 text-sm text-slate-500 transition hover:text-slate-200">Skip</button>}
-                  </div>
-                </form>
-              </motion.section>
-            ) : (
-              <motion.section key={`tour-${tourStep}`} {...slide} transition={transition} className="w-full max-w-2xl">
-                <p className="mb-5 font-mono text-xs tracking-[0.18em] text-blue-400">{tourSteps[tourStep].label.toUpperCase()}</p>
-                <h1 className="font-heading text-[clamp(2.8rem,9vw,5rem)] font-semibold leading-[.98] tracking-[-0.055em]">{tourSteps[tourStep].title}</h1>
-                <p className="mt-6 max-w-xl text-base leading-7 text-slate-400 sm:text-lg">{tourSteps[tourStep].copy}</p>
-                {error && <p role="alert" className="mt-6 text-sm text-red-300">{error}</p>}
-                {tourStep === 0 && <ScrimPreview reduceMotion={Boolean(reduceMotion)} />}
-                {tourStep === 1 && <TournamentPreview reduceMotion={Boolean(reduceMotion)} />}
-                {tourStep === 2 && <ClanPreview reduceMotion={Boolean(reduceMotion)} />}
-                <div className="mt-10 flex items-center gap-5 sm:mt-12"><button onClick={nextTour} disabled={loading} className="group inline-flex h-12 min-w-28 items-center justify-center gap-2 rounded-lg bg-blue-500 px-6 text-sm font-bold transition-[background-color,transform] duration-100 hover:bg-blue-400 active:translate-y-px active:scale-[0.99] active:bg-blue-600 disabled:opacity-60 disabled:active:translate-y-0 disabled:active:scale-100">{loading ? "Loading…" : tourStep === tourSteps.length - 1 ? "Enter ReadyRoom" : "Next"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></button><button onClick={finish} disabled={loading} className="text-sm text-slate-500 transition hover:text-slate-200">Skip tour</button></div>
-              </motion.section>
-            )}
-          </AnimatePresence>
-        </div>
-      </main>
+      <footer className="flex items-center justify-center pt-3 lg:justify-between lg:border-t lg:border-slate-800/60 lg:pt-4"><span className="hidden font-mono text-[9px] uppercase tracking-[.18em] text-slate-700 lg:block">ReadyRoom identity setup</span><div className="flex gap-2">{Array.from({ length: TOTAL_STEPS }, (_, i) => <motion.span key={i} animate={{ width: i === step ? 28 : 16, backgroundColor: i === step ? "#2563eb" : "#1e293b" }} className="h-0.5" />)}</div></footer>
     </div>
-  );
+  </main>;
 }
 
-function ScrimPreview({ reduceMotion }: { reduceMotion: boolean }) {
-  return <PreviewShell label="SCRIM DISCOVERY" variant="scrims" reduceMotion={reduceMotion}><div className="flex items-center justify-between"><div className="h-2 w-24 rounded-full bg-slate-700" /><motion.div animate={reduceMotion ? {} : { opacity: [.35, 1, .35] }} transition={{ duration: 1.8, repeat: Infinity }} className="h-2 w-16 rounded-full bg-blue-500/60" /></div><div className="mt-4 flex gap-2"><div className="h-6 w-20 rounded border border-blue-500/30 bg-blue-500/10" /><div className="h-6 w-16 rounded border border-slate-800" /><div className="h-6 w-14 rounded border border-slate-800" /></div><div className="relative mt-3 space-y-2"><motion.div animate={reduceMotion ? {} : { y: [0, 0, 46, 46, 0] }} transition={{ duration: 4.8, repeat: Infinity, times: [0, .28, .42, .76, 1], ease: "easeInOut" }} className="absolute inset-x-0 top-0 h-10 rounded border border-blue-400/40 bg-blue-500/5" /><div className="relative flex h-10 items-center gap-3 px-3"><span className="size-5 rounded-full bg-slate-700" /><span className="h-2 w-24 rounded-full bg-slate-700" /><span className="ml-auto h-2 w-12 rounded-full bg-slate-800" /></div><div className="relative flex h-10 items-center gap-3 px-3"><span className="size-5 rounded-full bg-slate-800" /><span className="h-2 w-20 rounded-full bg-slate-800" /><span className="ml-auto h-2 w-14 rounded-full bg-slate-800" /></div></div><div className="mt-3 flex items-center gap-2 text-[10px] font-medium tracking-[.12em] text-slate-600"><motion.span animate={reduceMotion ? {} : { scale: [1, 1.35, 1] }} transition={{ duration: 1.6, repeat: Infinity }} className="size-1.5 rounded-full bg-blue-400" />BROWSING SCRIM SLOTS</div></PreviewShell>;
+function Progress({ step }: { step: number }) { return <ol aria-label="Onboarding progress" className="flex items-center gap-2 font-mono text-[9px] text-slate-600">{Array.from({ length: TOTAL_STEPS }, (_, i) => <li key={i} className="flex items-center gap-2"><motion.span animate={i === step ? { scale: 1.08, borderColor: "#3b82f6", color: "#60a5fa" } : { scale: 1, borderColor: "transparent", color: i < step ? "#94a3b8" : "#475569" }} className="grid size-5 place-items-center rounded-full border">{i + 1}</motion.span>{i < TOTAL_STEPS - 1 && <span className="h-px w-3 bg-slate-700 sm:w-5" />}</li>)}</ol>; }
+function Eyebrow({ children }: { children: string }) { return <p className="font-mono text-[9px] uppercase tracking-[.18em] text-blue-400">{children}</p>; }
+function Heading({ children }: { children: ReactNode }) { return <h1 className="mt-3 font-heading text-[clamp(3.25rem,8vw,6.2rem)] font-semibold uppercase leading-[.78] tracking-[-.025em]">{children}</h1>; }
+function PrimaryButton({ children, loading = false, onClick }: { children: ReactNode; loading?: boolean; onClick?: () => void }) { return <button type={onClick ? "button" : "submit"} onClick={onClick} disabled={loading} className="group inline-flex h-12 w-full items-center justify-center gap-3 rounded bg-blue-600 px-5 font-interface text-xs font-bold text-white shadow-[0_12px_34px_rgba(37,99,235,.22)] transition hover:bg-blue-500 active:translate-y-px disabled:opacity-60 sm:w-auto sm:min-w-40">{children}<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" /></button>; }
+function BackButton({ onClick, loading = false }: { onClick: () => void; loading?: boolean }) { return <button type="button" onClick={onClick} disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 text-xs font-semibold text-slate-500 transition hover:text-white sm:h-11 sm:rounded sm:border sm:border-slate-800 sm:px-4"><ArrowLeft className="size-3.5" />Back</button>; }
+function ErrorText({ error }: { error: string }) { return <AnimatePresence>{error && <motion.p role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 text-xs text-red-300">{error}</motion.p>}</AnimatePresence>; }
+
+function Welcome({ onNext }: { onNext: () => void }) { return <div><Image src="/assets/ready-room.logo.png" alt="ReadyRoom" width={52} height={52} className="mb-5 size-11 object-contain lg:hidden" priority /><Eyebrow>Welcome to</Eyebrow><Heading>Ready<br /><span className="text-blue-600">Room</span></Heading><span className="mt-4 block h-0.5 w-7 bg-blue-600" /><p className="mt-5 max-w-sm text-xs leading-6 text-slate-400 sm:text-sm">The home for CODM players. Discover scrims, clans, and tournaments. Promote. Compete. Get noticed.</p><div className="mt-7 hidden space-y-4 lg:block"><Feature icon={<UsersRound />} title="Real players" copy="Connect with active and competitive players." /><Feature icon={<ShieldCheck />} title="Promote & grow" copy="Share your team, clan, or tournament." /><Feature icon={<Trophy />} title="Built for competition" copy="Everything you need, all in one place." /></div><MobileOperator image={operators[9]} /><div className="mt-5 lg:mt-8"><PrimaryButton onClick={onNext}>Get started</PrimaryButton></div></div>; }
+function Feature({ icon, title, copy }: { icon: ReactNode; title: string; copy: string }) { return <div className="flex gap-3"><span className="mt-0.5 text-blue-500 [&>svg]:size-4">{icon}</span><div><p className="font-interface text-xs font-semibold text-slate-100">{title}</p><p className="mt-0.5 text-[10px] leading-4 text-slate-500">{copy}</p></div></div>; }
+
+function Identity({ username, setUsername, avatarUrl, setAvatarUrl, loading, error, onSubmit, onBack }: { username: string; setUsername: (v: string) => void; avatarUrl: string; setAvatarUrl: (v: string) => void; loading: boolean; error: string; onSubmit: (e: FormEvent<HTMLFormElement>) => void; onBack: () => void }) {
+  return <form onSubmit={onSubmit}><Eyebrow>Step 2 of 4</Eyebrow><Heading>Build your<br /><span className="text-blue-600">Callsign</span></Heading><span className="mt-4 block h-0.5 w-7 bg-blue-600" /><p className="mt-4 max-w-sm text-xs leading-5 text-slate-500">This is how other players will see and recognize you.</p><label className="mt-5 block"><span className="font-mono text-[8px] uppercase tracking-[.14em] text-slate-500">Display name</span><div className="mt-2 flex h-11 items-center rounded border border-slate-700 bg-[#07101a] px-3 focus-within:border-blue-500"><input autoFocus required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" value={username} onChange={e => setUsername(e.target.value)} placeholder="your_callsign" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-700" /><span className="mr-2 font-mono text-[8px] text-slate-600">{username.length}/24</span><Check className={`size-3.5 ${username.length >= 3 ? "text-emerald-400" : "text-slate-800"}`} /></div></label><fieldset className="mt-5"><legend className="font-mono text-[8px] uppercase tracking-[.14em] text-slate-500">Choose your operator</legend><div className="mt-2 grid max-h-[216px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-6 lg:max-h-[190px] lg:grid-cols-5">{operators.map((operator, i) => <button key={operator} type="button" onClick={() => setAvatarUrl(operator)} aria-label={`Choose operator ${i + 1}`} aria-pressed={avatarUrl === operator} className={`relative aspect-square overflow-hidden rounded border bg-[#09111d] transition ${avatarUrl === operator ? "border-blue-500 ring-2 ring-blue-500/20" : "border-slate-800 hover:border-slate-600"}`}><Image src={operator} alt="" fill sizes="96px" className="object-contain p-1" />{avatarUrl === operator && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-blue-600"><Check className="size-2.5" /></span>}</button>)}</div></fieldset><ErrorText error={error} /><div className="mt-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"><PrimaryButton loading={loading}>{loading ? "Saving..." : "Continue"}</PrimaryButton><BackButton onClick={onBack} loading={loading} /></div></form>;
 }
 
-function PreviewShell({ children, label, variant, reduceMotion }: { children: ReactNode; label: string; variant: "scrims" | "tournaments" | "clans"; reduceMotion: boolean }) {
-  const cursorPaths = {
-    scrims: { x: [8, 74, 148, 118, 8], y: [42, 64, 42, 88, 42], times: [0, .22, .45, .7, 1] },
-    tournaments: { x: [8, 58, 138, 92, 8], y: [42, 60, 44, 74, 42], times: [0, .24, .48, .72, 1] },
-    clans: { x: [8, 54, 116, 174, 8], y: [42, 78, 52, 78, 42], times: [0, .2, .44, .7, 1] },
-  }[variant];
-  return <motion.div aria-hidden="true" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} transition={{ duration: reduceMotion ? 0 : .3 }} className="relative mt-9 w-full max-w-xl overflow-hidden border-y border-slate-800/80 py-4 sm:mt-10"><div className="mb-4 flex items-center justify-between"><div className="h-2 w-24 rounded-full bg-slate-700" /><span className="font-mono text-[9px] tracking-[.16em] text-slate-600">{label}</span></div>{children}<motion.div animate={reduceMotion ? {} : { x: cursorPaths.x, y: cursorPaths.y, opacity: [0, 1, 1, 1, 0], scale: [1, 1, .88, 1, 1] }} transition={{ duration: 5.2, repeat: Infinity, times: cursorPaths.times, ease: "easeInOut" }} className="pointer-events-none absolute left-0 top-0 z-10 text-blue-300 drop-shadow-[0_2px_5px_rgba(0,0,0,.8)]"><MousePointer2 className="size-4 fill-[#070b13]" /><motion.span animate={reduceMotion ? {} : { scale: [0, 0, 1, 1.8, 0], opacity: [0, 0, .8, 0, 0] }} transition={{ duration: 5.2, repeat: Infinity, times: cursorPaths.times }} className="absolute -left-1 -top-1 size-6 rounded-full border border-blue-400/70" /></motion.div></motion.div>;
+function ProfileBio({ bio, setBio, loading, error, onSubmit, onBack }: { bio: string; setBio: (v: string) => void; loading: boolean; error: string; onSubmit: (e: FormEvent<HTMLFormElement>) => void; onBack: () => void }) {
+  return <form onSubmit={onSubmit}><Eyebrow>Step 3 of 4</Eyebrow><Heading>Your profile,<br /><span className="text-blue-600">your identity</span></Heading><span className="mt-4 block h-0.5 w-7 bg-blue-600" /><p className="mt-4 max-w-sm text-xs leading-5 text-slate-500">Add a short bio so others know who you are and what you are about.</p><label className="mt-6 block"><span className="font-mono text-[8px] uppercase tracking-[.14em] text-slate-500">About you <span className="text-slate-700">(optional)</span></span><div className="relative mt-2"><textarea autoFocus maxLength={160} value={bio} onChange={e => setBio(e.target.value)} rows={5} placeholder="Competitive. Improve. Connect. Always looking for serious players and good vibes." className="w-full resize-none rounded border border-slate-800 bg-[#07101a] p-4 pb-8 text-xs leading-6 text-slate-200 outline-none transition placeholder:text-slate-700 focus:border-blue-500" /><span className="absolute bottom-3 right-3 font-mono text-[8px] text-slate-600">{bio.length} / 160</span></div></label><MobileOperator image={operators[29]} compact /><ErrorText error={error} /><div className="mt-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"><span className="order-2 sm:order-1"><BackButton onClick={onBack} loading={loading} /></span><span className="order-1 sm:order-2"><PrimaryButton loading={loading}>{loading ? "Saving..." : "Continue"}</PrimaryButton></span></div></form>;
 }
 
-function TournamentPreview({ reduceMotion }: { reduceMotion: boolean }) {
-  return <PreviewShell label="TOURNAMENT DISCOVERY" variant="tournaments" reduceMotion={reduceMotion}><div className="flex gap-3"><motion.div animate={reduceMotion ? {} : { opacity: [.65, 1, .65] }} transition={{ duration: 2.5, repeat: Infinity }} className="h-16 w-16 shrink-0 rounded bg-slate-800" /><div className="flex-1 py-1"><div className="h-2.5 w-3/4 rounded-full bg-slate-700" /><div className="mt-3 h-2 w-1/2 rounded-full bg-slate-800" /><div className="mt-3 flex gap-2"><span className="h-4 w-12 rounded border border-blue-500/30 bg-blue-500/10" /><span className="h-4 w-16 rounded border border-slate-800" /></div></div></div><motion.div animate={reduceMotion ? {} : { x: [0, 5, 0] }} transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }} className="mt-4 flex items-center justify-between border-t border-slate-800 pt-3"><span className="h-2 w-28 rounded-full bg-slate-800" /><span className="h-7 w-20 rounded border border-blue-500/30 bg-blue-500/10" /></motion.div></PreviewShell>;
+function Ready({ username, bio, avatarUrl, loading, error, onBack, onFinish }: { username: string; bio: string; avatarUrl: string; loading: boolean; error: string; onBack: () => void; onFinish: () => void }) {
+  return <div className="text-center lg:text-left"><Image src="/assets/ready-room.logo.png" alt="" width={52} height={52} className="mx-auto mb-5 size-11 object-contain lg:hidden" /><Eyebrow>Step 4 of 4</Eyebrow><Heading>You are<br /><span className="text-blue-600">ready.</span></Heading><span className="mx-auto mt-4 block h-0.5 w-7 bg-blue-600 lg:mx-0" /><p className="mx-auto mt-4 max-w-sm text-xs leading-5 text-slate-500 lg:mx-0">Jump in, explore, and connect with the competitive CODM community. See you on the battlefield.</p><div className="mx-auto mt-7 flex max-w-sm items-center gap-4 rounded border border-slate-800 bg-[#07101a] p-4 text-left lg:mx-0"><div className="relative size-16 shrink-0 overflow-hidden rounded-full border border-blue-500/30 bg-slate-950"><Image src={avatarUrl} alt="Your selected operator" fill sizes="64px" className="object-contain" /></div><div className="min-w-0"><p className="truncate font-interface text-sm font-semibold">{username}</p><span className="mt-1 inline-flex rounded-sm bg-blue-600/15 px-2 py-1 font-mono text-[7px] uppercase tracking-[.14em] text-blue-400">CODM player</span><p className="mt-2 line-clamp-2 text-[9px] leading-4 text-slate-500">{bio || "Ready to discover scrims, clans, tournaments, and good competition."}</p></div></div><ErrorText error={error} /><div className="mt-7 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"><span className="order-2 sm:order-1"><BackButton onClick={onBack} loading={loading} /></span><span className="order-1 sm:order-2"><PrimaryButton loading={loading} onClick={onFinish}>{loading ? "Entering..." : "Enter ReadyRoom"}</PrimaryButton></span></div></div>;
 }
 
-function ClanPreview({ reduceMotion }: { reduceMotion: boolean }) {
-  return <PreviewShell label="CLAN DISCOVERY" variant="clans" reduceMotion={reduceMotion}><div className="grid grid-cols-3 gap-2">{["w-12", "w-10", "w-14"].map((width, index) => <motion.div key={width} animate={reduceMotion ? {} : { y: index === 1 ? [0, -4, 0] : [0, 0] }} transition={{ duration: 2.6, delay: index * .15, repeat: Infinity, ease: "easeInOut" }} className="border border-slate-800 p-3"><div className="size-7 rounded-full bg-slate-700" /><div className={`mt-3 h-2 ${width} max-w-full rounded-full bg-slate-700`} /><div className="mt-2 h-2 w-10 max-w-full rounded-full bg-slate-800" /><div className="mt-4 h-4 w-14 max-w-full rounded border border-blue-500/20 bg-blue-500/5" /></motion.div>)}</div><div className="mt-3 flex items-center gap-2 text-[10px] font-medium tracking-[.12em] text-slate-600"><motion.span animate={reduceMotion ? {} : { opacity: [.3, 1, .3] }} transition={{ duration: 1.8, repeat: Infinity }} className="size-1.5 rounded-full bg-blue-400" />FIND YOUR COMMUNITY</div></PreviewShell>;
+function OperatorStage({ step, avatarUrl }: { step: number; avatarUrl: string }) {
+  const image = step === 0 ? operators[9] : step === 2 ? operators[29] : avatarUrl;
+  return <div aria-hidden="true" className="relative order-first mx-auto hidden w-full max-w-xl lg:order-none lg:block lg:h-[min(72dvh,760px)]"><motion.div key={image} initial={{ opacity: 0, scale: .96, x: 24 }} animate={{ opacity: 1, scale: 1, x: 0 }} transition={{ duration: .55, ease: [0.22, 1, .36, 1] }} className="absolute inset-0"><Image src={image} alt="" fill priority={step === 0} sizes="48vw" className="object-contain object-bottom drop-shadow-[0_28px_60px_rgba(0,0,0,.65)]" /></motion.div><div className="absolute bottom-[12%] right-[4%] h-1/2 w-1/2 -skew-x-[22deg] bg-blue-600/10 blur-2xl" /><Swords className="absolute right-[12%] top-[14%] size-4 text-blue-500/40" /></div>;
+}
+
+function MobileOperator({ image, compact = false }: { image: string; compact?: boolean }) {
+  return <div aria-hidden="true" className={`relative mt-2 overflow-hidden lg:hidden ${compact ? "h-44" : "h-56"}`}><div className="absolute inset-x-[-30%] bottom-0 h-4/5 -skew-x-[28deg] bg-gradient-to-r from-transparent via-blue-700/30 to-blue-500/10" /><Image src={image} alt="" fill sizes="90vw" className="object-contain object-bottom drop-shadow-[0_22px_36px_rgba(0,0,0,.75)]" /><span className="absolute bottom-8 left-2 size-2 border-l border-t border-blue-500/60" /></div>;
 }

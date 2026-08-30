@@ -10,6 +10,11 @@ export type ScrimSlot = {
 export type ScrimPostData = {
   id: string;
   caption: string | null;
+  author: {
+    id: string;
+    username: string;
+    avatarUrl: string | null;
+  };
   teams: {
     id: string;
     name: string;
